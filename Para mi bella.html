@@ -1,0 +1,143 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>Galaxia de Amor</title>
+<style>
+  html,body{height:100%;margin:0;background:#000;overflow:hidden;font-family:system-ui,Segoe UI,Roboto,Arial,sans-serif}
+  canvas{display:block;position:fixed;inset:0;z-index:0}
+  .overlay{position:fixed;inset:0;pointer-events:none;display:flex;align-items:center;justify-content:center;z-index:1;flex-direction:column;padding:2rem}
+  .card{backdrop-filter: blur(6px) saturate(140%);background:linear-gradient(135deg, rgba(255,255,255,0.02), rgba(255,255,255,0.03));border-radius:14px;padding:1rem 1.25rem;box-shadow:0 10px 30px rgba(0,0,0,0.6);max-width:800px; text-align:center;color: #fff;}
+  h1{margin:0 0 .4rem;font-weight:700;letter-spacing:1px;font-size:1.5rem;color:#ffb3c6}
+  p{margin:.25rem 0 .65rem;color:rgba(255,200,200,0.9);font-style:italic}
+  .phrase{position:relative;margin-top:1rem;min-height:6rem;overflow:visible}
+  .phrase span{display:inline-block;font-size:2rem;font-weight:700;letter-spacing:0.5px;line-height:1;opacity:0;transform:translateY(20px) scale(0.98);filter:drop-shadow(0 6px 18px rgba(0,0,0,0.6));color:transparent;-webkit-background-clip:text;background-clip:text;background-image:linear-gradient(90deg,#ff99c8,#ffb3c6,#ffd6e0);transition:all 900ms cubic-bezier(.2,.9,.2,1)}
+  .controls{margin-top:.5rem;display:flex;gap:.5rem;justify-content:center}
+  .btn{pointer-events:auto;padding:.45rem .6rem;border-radius:8px;border:1px solid rgba(255,255,255,0.08);background:rgba(255,255,255,0.02);color:#fff;font-weight:600;font-size:.9rem;cursor:pointer;backdrop-filter:blur(4px)}
+  footer{position:fixed;left:12px;bottom:12px;color:rgba(255,255,255,0.5);font-size:.85rem;z-index:2}
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+
+
+<audio id="bg-music" autoplay loop muted>
+  <source src="machupicchu.mp3" type="audio/mpeg">
+</audio>
+
+<script>
+  // Al primer clic en la página, activamos el sonido
+  document.addEventListener("click", function() {
+    const audio = document.getElementById("bg-music");
+    audio.muted = false;
+    audio.play();
+  }, { once: true });
+</script>
+
+
+<div class="overlay">
+  <div class="card" id="card">
+    <h1>Galaxia de Amor</h1>
+    <p>Bella mía, soy un ser que constantemente comete errores y hago estupideces como ya lo pudiste notar y nunca he sabido lo que quiero pero por 1ra vez en mi vida sé con todo el corazón que quiero estar contigo.</p>
+    <div class="phrase" id="phrase"><span></span></div>
+    <div class="controls">
+      <button class="btn" id="prev">◀︎ Anterior</button>
+      <button class="btn" id="next">Siguiente ▶︎</button>
+      <button class="btn" id="toggle">Pausar</button>
+    </div>
+  </div>
+</div>
+<footer>Creado con ❤️</footer>
+<script>
+const PHRASES = [
+  "Te quiero bella",
+  "Eres lo mejor que me pasó este año",
+  "Sos hermosa nunca lo dudes",
+  "Perdón por hacerte crear tanto escenarios que te lastimaron",
+  "Quiero hacer las cosas bien estando contigo",
+  "Quiero demostrarte que eres mi todo"
+];
+let phraseIndex = 0;
+let running = true;
+const canvas = document.getElementById('c');
+const ctx = canvas.getContext('2d');
+let W = canvas.width = innerWidth;
+let H = canvas.height = innerHeight;
+window.addEventListener('resize', ()=>{W=canvas.width=innerWidth;H=canvas.height=innerHeight;initStars();});
+let stars=[];
+function rand(min,max){return Math.random()*(max-min)+min;}
+function initStars(){
+  stars=[];
+  const count=Math.floor((W*H)/4000); // más estrellas
+  for(let i=0;i<count;i++){
+    stars.push({x:Math.random()*W,y:Math.random()*H,r:Math.random()*1.6+0.2,alpha:Math.random()*0.9+0.1,twinkle:Math.random()*0.03+0.005,dx:(Math.random()-0.5)*0.02,dy:(Math.random()-0.5)*0.02});
+  }
+}
+initStars();
+let hearts=[];
+function createHeart(){
+  hearts.push({x:rand(0,W),y:H+20,size:rand(10,25),vy:rand(-1,-2),alpha:1,color:`hsl(${rand(330,360)},80%,70%)`});
+}
+setInterval(createHeart,700);
+function drawHearts(){
+  for(let i=hearts.length-1;i>=0;i--){
+    let h=hearts[i];
+    h.y+=h.vy;
+    h.alpha-=0.002;
+    ctx.save();
+    ctx.translate(h.x,h.y);
+    ctx.scale(h.size/20,h.size/20);
+    ctx.beginPath();
+    ctx.moveTo(0,-5);
+    ctx.bezierCurveTo(5,-15,15,-15,15,-5);
+    ctx.bezierCurveTo(15,5,0,15,0,25);
+    ctx.bezierCurveTo(0,15,-15,5,-15,-5);
+    ctx.bezierCurveTo(-15,-15,-5,-15,0,-5);
+    ctx.fillStyle=h.color;
+    ctx.globalAlpha=h.alpha;
+    ctx.fill();
+    ctx.restore();
+    if(h.alpha<=0)hearts.splice(i,1);
+  }
+}
+function draw(){
+  if(!running){requestAnimationFrame(draw);return;}
+  ctx.fillStyle='#000';ctx.fillRect(0,0,W,H);
+  for(let s of stars){
+    s.alpha+=s.twinkle*(Math.random()>0.5?1:-1);
+    if(s.alpha<0.05)s.alpha=0.05;if(s.alpha>1)s.alpha=1;
+    s.x+=s.dx;s.y+=s.dy;
+    if(s.x<-10)s.x=W+10;if(s.x>W+10)s.x=-10;if(s.y<-10)s.y=H+10;if(s.y>H+10)s.y=-10;
+    ctx.beginPath();ctx.globalAlpha=s.alpha;ctx.fillStyle='white';ctx.arc(s.x,s.y,s.r,0,Math.PI*2);ctx.fill();
+  }
+  ctx.globalAlpha=1;
+  drawHearts();
+  requestAnimationFrame(draw);
+}
+requestAnimationFrame(draw);
+const phraseEl=document.querySelector('#phrase span');
+const btnNext=document.getElementById('next');
+const btnPrev=document.getElementById('prev');
+const btnToggle=document.getElementById('toggle');
+function showPhrase(i){
+  i=(i+PHRASES.length)%PHRASES.length;
+  phraseIndex=i;
+  phraseEl.textContent=PHRASES[i];
+  phraseEl.style.opacity=0;phraseEl.style.transform='translateY(20px) scale(.98)';
+  requestAnimationFrame(()=>{
+    phraseEl.style.transition='none';phraseEl.style.opacity=0;phraseEl.style.transform='translateY(20px) scale(.98)';
+    requestAnimationFrame(()=>{
+      phraseEl.style.transition='all 900ms cubic-bezier(.2,.9,.2,1)';
+      phraseEl.style.opacity=1;phraseEl.style.transform='translateY(0px) scale(1)';
+    });
+  });
+}
+let autoTimer=setInterval(()=>{if(running){showPhrase(phraseIndex+1);}},4200);
+showPhrase(0);
+btnNext.addEventListener('click',()=>showPhrase(phraseIndex+1));
+btnPrev.addEventListener('click',()=>showPhrase(phraseIndex-1));
+btnToggle.addEventListener('click',()=>{running=!running;btnToggle.textContent=running?'Pausar':'Reanudar';if(running){requestAnimationFrame(draw);}});
+</script>
+</body>
+</html>
